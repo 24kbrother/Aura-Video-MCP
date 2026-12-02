@@ -1,5 +1,5 @@
 x-runtime: &runtime
-  image: aura-video-mcp:setup
+  image: ${VIDEO_IMAGE:-ghcr.io/24kbrother/aura-video-mcp:0.1.0}
   restart: unless-stopped
   env_file:
     - path: .env
@@ -15,7 +15,6 @@ x-runtime: &runtime
 services:
   aura-video-mcp:
     <<: *runtime
-    build: .
     ports:
       - "${VIDEO_MCP_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_MCP_PORT:-${VIDEO_PORT:-8080}}:8080"
 

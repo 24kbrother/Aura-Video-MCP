@@ -7,6 +7,7 @@ Aura Video MCP 为 Aura Grid Pro 提供 Emby 电影库存查询及可选的 Movi
 在装有 Docker Compose v2.24 或更新版本的 Docker 主机上，从项目目录运行。示例在宿主机发布两个独立端口，可在 `.env` 修改后再启动。
 
 ```dotenv
+VIDEO_IMAGE=ghcr.io/24kbrother/aura-video-mcp:0.1.0
 VIDEO_WEB_PORT=8081
 VIDEO_MCP_PORT=8080
 VIDEO_WEB_URL=https://video-admin.example.com/setup
@@ -14,15 +15,20 @@ VIDEO_PUBLIC_MCP_URL=http://192.168.1.50:8080/mcp
 ```
 
 ```sh
-docker compose up -d --build --wait
+docker compose pull
+docker compose up -d --wait
 ```
 
-也可从 [GitHub Releases](https://github.com/24kbrother/Aura-Video-MCP/releases) 下载发行镜像。在对应版本的 Compose 目录执行：
+升级时，把 `.env` 的 `VIDEO_IMAGE` 改成目标发行版，再执行上面两条命令。需要回退时改回旧版本。保留 Compose 项目名和 `settings` 数据卷，管理员、上游配置与 MCP 令牌会随卷保留。
+
+也可从 [GitHub Releases](https://github.com/24kbrother/Aura-Video-MCP/releases) 下载离线镜像。从当前 Compose 目录执行：
 
 ```sh
 docker load -i aura-video-mcp-v0.1.0-linux-amd64.tar.gz
-docker compose up -d --no-build --wait
+VIDEO_IMAGE=aura-video-mcp:0.1.0 docker compose up -d --pull never --wait
 ```
+
+长期离线部署可在 `.env` 保存 `VIDEO_IMAGE=aura-video-mcp:0.1.0`。从源码构建时，执行 `docker build -t aura-video-mcp:local .`，然后用 `VIDEO_IMAGE=aura-video-mcp:local docker compose up -d --pull never --wait` 启动。
 
 1. 打开 Web 管理地址的 `/setup`，浏览器会自动显示首次设置页。生产环境推荐在它前面配置 HTTPS 反向代理。可信的专用局域网也可以显式设置 `VIDEO_ALLOW_INSECURE_WEB=true`，此时浏览器可直接打开 `http://Docker宿主机IP:8081/setup`。HTTP 会明文传输管理凭据，请仅在受控网络采用。
 2. 在部署目录执行 `docker compose exec -T aura-video-mcp python settings.py claim-code`。在网页输入一次性初始化码，为 `admin` 设置至少 12 个字符的密码。初始化码在认领后立即失效。以后直接用密码登录，默认会话最长 8 小时。

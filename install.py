@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parent
 
 def main() -> None:
     subprocess.run(["docker", "compose", "version"], cwd=ROOT, check=True)
-    subprocess.run(["docker", "compose", "up", "-d", "--build", "--wait"], cwd=ROOT, check=True)
+    subprocess.run(["docker", "compose", "pull"], cwd=ROOT, check=True)
+    subprocess.run(["docker", "compose", "up", "-d", "--wait"], cwd=ROOT, check=True)
     for service, suffix, label in (
         ("aura-video-web", "setup", "Web 管理"),
         ("aura-video-mcp", "mcp", "MCP 接口"),
