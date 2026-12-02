@@ -13,9 +13,9 @@ curl -fsSLO https://raw.githubusercontent.com/24kbrother/Aura-Video-MCP/main/ins
 bash install.sh
 ```
 
-脚本默认安装到 `/opt/aura-video-mcp`，会下载并校验镜像、载入 Docker、创建 `./data` 并启动。默认容器名为 **`video-mcp`** 和 **`video-web`**，对外端口为 **8080** 和 **8081**。检测到私有 IPv4 后，脚本将新安装绑定到该地址，允许在受控局域网用 HTTP 配置。也可在同一条命令显式指定 `VIDEO_LAN_IP`。正式部署可关闭 HTTP 并配置 HTTPS。
+脚本默认安装到 `/root/Aura-Video-Mcp`。首次安装自动选择 GitHub 最新正式版，下载并校验镜像、载入 Docker、创建 `./data` 并启动。默认容器名为 **`video-mcp`** 和 **`video-web`**，对外端口为 **8080** 和 **8081**。检测到私有 IPv4 后，脚本将新安装绑定到该地址，允许在受控局域网用 HTTP 配置。也可在同一条命令显式指定 `VIDEO_LAN_IP`。正式部署可关闭 HTTP 并配置 HTTPS。
 
-启动后打开脚本输出的 Web 地址，在 Docker 面板查看 `video-web` 日志中的一次性初始化码。已有部署的数据和 `.env` 都留在原目录。需要自定义安装位置时，可运行 `VIDEO_INSTALL_DIR=/目标路径 bash install.sh`。
+启动后打开脚本输出的 Web 地址，在 Docker 面板查看 `video-web` 日志中的一次性初始化码。再次运行脚本会沿用已有 `.env` 和镜像版本。升级及回退可按安装文档手动选择版本。需要自定义安装位置时，可运行 `VIDEO_INSTALL_DIR=/目标路径 bash install.sh`。
 
 ## Docker 首次安装
 
@@ -137,5 +137,7 @@ Compose 将项目目录下的 `./data` 挂载到 Web 和 MCP 两个容器的 `/d
 ```sh
 uv run --locked python -m unittest discover -s tests -v
 ```
+
+维护者可参照 [镜像构建与发布指南](docs/Image-Release.md)。
 
 本项目采用 [MIT 许可证](LICENSE)。

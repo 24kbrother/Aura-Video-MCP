@@ -2,11 +2,8 @@
 set -euo pipefail
 umask 077
 
-version=0.1.1
 repo=24kbrother/Aura-Video-MCP
-project_dir=${VIDEO_INSTALL_DIR:-/opt/aura-video-mcp}
-image=aura-video-mcp:$version
-archive=aura-video-mcp-v$version-linux-amd64.tar.gz
+project_dir=${VIDEO_INSTALL_DIR:-/root/Aura-Video-Mcp}
 
 if (( EUID != 0 )); then
     printf '请以宿主机管理员身份运行，例如 sudo bash install.sh。\n' >&2
@@ -43,8 +40,17 @@ if [[ ! -d data ]]; then
     fi
 fi
 fresh_install=false
+version=
 if [[ ! -f .env ]]; then
     fresh_install=true
+    release_url=$(curl -fsSL --retry 2 -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest")
+    release_prefix="https://github.com/$repo/releases/tag/v"
+    version=${release_url#"$release_prefix"}
+    if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        printf '无法识别最新正式版，请查阅 https://github.com/%s/releases。\n' "$repo" >&2
+        exit 1
+    fi
+    image="aura-video-mcp:$version"
     lan_ip=${VIDEO_LAN_IP:-}
     if [[ -z "$lan_ip" ]] && command -v ip >/dev/null; then
         lan_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") {print $(i+1); exit}}' || true)
@@ -60,9 +66,15 @@ if [[ ! -f .env ]]; then
     fi
     printf 'VIDEO_IMAGE=%s\nVIDEO_MCP_BIND_IP=%s\nVIDEO_WEB_BIND_IP=%s\nVIDEO_ALLOW_INSECURE_WEB=%s\n' \
         "$image" "$bind_ip" "$bind_ip" "$allow_http" > "$tmp/install.env"
+else
+    image=$(docker compose config --images | sort -u)
+    if [[ "$image" =~ ^aura-video-mcp:([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+        version=${BASH_REMATCH[1]}
+    fi
 fi
 
-if "$fresh_install" || ! docker image inspect "$image" >/dev/null 2>&1; then
+if [[ -n "$version" ]] && { "$fresh_install" || ! docker image inspect "$image" >/dev/null 2>&1; }; then
+    archive="aura-video-mcp-v$version-linux-amd64.tar.gz"
     release="https://github.com/$repo/releases/download/v$version"
     printf '下载并校验 %s…\n' "$archive"
     curl -fsSL --retry 2 "$release/$archive" -o "$tmp/$archive"
