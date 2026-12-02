@@ -1,5 +1,5 @@
 x-runtime: &runtime
-  image: ${VIDEO_IMAGE:-ghcr.io/24kbrother/aura-video-mcp:0.1.0}
+  image: ${VIDEO_IMAGE:-aura-video-mcp:0.1.0}
   restart: unless-stopped
   env_file:
     - path: .env

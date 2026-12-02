@@ -1,0 +1,59 @@
+# Docker Compose 安装和配置
+
+当前发布包支持 `linux/amd64`。准备 Docker Engine、Docker Compose v2.24 或更新版本，以及两个可用的宿主机 TCP 端口。
+
+## 下载并启动
+
+在 Docker 宿主机创建部署目录。命令下载同一个版本的镜像与校验文件，以及当前维护的 Compose 配置。
+
+```sh
+mkdir -p aura-video-mcp
+cd aura-video-mcp
+curl -fLO https://raw.githubusercontent.com/24kbrother/Aura-Video-MCP/main/compose.yaml
+curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.0/aura-video-mcp-v0.1.0-linux-amd64.tar.gz
+curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.0/aura-video-mcp-v0.1.0-linux-amd64.tar.gz.sha256
+sha256sum -c aura-video-mcp-v0.1.0-linux-amd64.tar.gz.sha256
+docker load -i aura-video-mcp-v0.1.0-linux-amd64.tar.gz
+```
+
+示例为受控局域网的 HTTP 管理配置。把 `192.168.1.50` 替换为实际运行 Docker 的主机地址。若 Docker 运行在 LXC 中，填写 LXC 自己的局域网 IP。创建 `.env`：
+
+```dotenv
+VIDEO_IMAGE=aura-video-mcp:0.1.0
+VIDEO_WEB_BIND_IP=192.168.1.50
+VIDEO_WEB_PORT=8081
+VIDEO_MCP_BIND_IP=192.168.1.50
+VIDEO_MCP_PORT=8080
+VIDEO_ALLOW_INSECURE_WEB=true
+VIDEO_WEB_URL=http://192.168.1.50:8081/setup
+VIDEO_PUBLIC_MCP_URL=http://192.168.1.50:8080/mcp
+```
+
+```sh
+docker compose config --images
+docker compose up -d --pull never --wait
+docker compose ps
+```
+
+从电脑或手机打开 `http://192.168.1.50:8081/setup`，执行 `docker compose exec -T aura-video-mcp python settings.py claim-code` 取码。创建管理员密码后配置上游服务，再将 `http://192.168.1.50:8080/mcp` 和独立令牌填入 MCP 客户端。HTTPS 管理请保持 `VIDEO_ALLOW_INSECURE_WEB=false`，参照[反向代理配置](../README.md#自定义端口与-https)。
+
+## 端口和镜像选择
+
+| 变量 | 默认值 | 作用 |
+| --- | --- | --- |
+| `VIDEO_IMAGE` | `aura-video-mcp:0.1.0` | 两个服务共用的镜像 |
+| `VIDEO_WEB_PORT` | `8081` | 浏览器访问管理页的宿主机端口 |
+| `VIDEO_MCP_PORT` | `8080` | 客户端访问 MCP 的宿主机端口 |
+| `VIDEO_WEB_BIND_IP`、`VIDEO_MCP_BIND_IP` | `0.0.0.0` | 各自绑定的宿主机接口 |
+
+遇到端口冲突可改用 `18081` 和 `18080`，同时更新两个 URL。服务内部端口由 Compose 固定。
+
+GHCR 已有 `ghcr.io/24kbrother/aura-video-mcp:0.1.0`，当前包需要访问权限。持有权限的部署可先 `docker login ghcr.io`，再把 `.env` 的 `VIDEO_IMAGE` 改为该地址，执行 `docker compose pull` 和 `docker compose up -d --wait`。
+
+如果报 `pull access denied for aura-video-mcp`，先检查 `docker compose config --images`。旧 Compose 使用的 `aura-video-mcp:setup` 是本地标签。使用上面的发行版 Compose 和离线安装步骤。若目录内已有 `docker-compose.yml`，请选择一个文件保留，或每次明确使用 `docker compose -f compose.yaml`。
+
+## 更新、回退和停用 Web
+
+更新时先载入并校验目标版本，再把 `VIDEO_IMAGE` 改为对应标签，运行 `docker compose up -d --pull never --wait`。回退时改回之前的标签。保持 Compose 项目名及 `settings` 卷，管理员、上游配置和 MCP 令牌保存在该卷。部署目录应保留，更新时不要用 `down -v`。
+
+如果配置完成后只需要 MCP，可运行 `docker compose up -d --pull never --scale aura-video-web=0 --wait`。MCP 继续使用独立宿主机端口。
