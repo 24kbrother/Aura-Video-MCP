@@ -34,6 +34,7 @@ VIDEO_PUBLIC_MCP_URL=http://192.168.1.50:8080/mcp
 ```
 
 ```sh
+install -d -m 0700 -o 10001 -g 10001 ./data
 docker compose config --images
 docker compose up -d --pull never --wait
 docker compose ps
@@ -73,6 +74,27 @@ docker compose up -d --wait
 
 ## 更新、回退和停用 Web
 
-更新时先载入并校验目标版本，再把 `VIDEO_IMAGE` 改为对应标签，运行 `docker compose up -d --pull never --wait`。回退时改回之前的标签。保持 Compose 项目名及 `settings` 卷，管理员、上游配置和 MCP 令牌保存在该卷。部署目录应保留，更新时不要用 `down -v`。
+更新时先载入并校验目标版本，再把 `VIDEO_IMAGE` 改为对应标签，运行 `docker compose up -d --pull never --wait`。回退时改回之前的标签。保持部署目录和 `./data`。管理员、上游配置和 MCP 令牌都保存在这里。
 
 如果配置完成后只需要 MCP，可运行 `docker compose up -d --pull never --scale aura-video-web=0 --wait`。MCP 继续使用独立宿主机端口。
+
+## 从旧版命名卷迁移到 data
+
+在原部署目录操作，先保留原 Compose 文件的副本。以下命令以宿主机管理员身份运行，适用于默认的 rootful Docker。
+
+```sh
+mcp_container=$(docker compose ps -q aura-video-mcp)
+volume=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$mcp_container")
+test -n "$volume"
+source_dir=$(docker volume inspect --format '{{.Mountpoint}}' "$volume")
+test -f "$source_dir/emby.json.setup.json"
+test ! -e ./data
+
+docker compose stop
+install -d -m 0700 -o 10001 -g 10001 ./data
+cp -a "$source_dir"/. ./data/
+chmod 0700 ./data
+cmp "$source_dir/emby.json.setup.json" ./data/emby.json.setup.json
+```
+
+确认复制成功后，覆盖原 Compose 文件为新版，在原目录运行 `docker compose up -d --wait`。核对原管理员配置和 MCP 令牌仍可使用。保留旧卷作为回退备份。如需回退，停止服务，恢复旧 Compose 后再启动。

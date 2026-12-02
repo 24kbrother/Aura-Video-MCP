@@ -6,7 +6,7 @@
 
 ## Docker 首次安装
 
-以下步骤适用于 `linux/amd64` 和 Docker Compose v2.24 或更新版本。已有部署请继续在原目录操作，编辑原有 Compose 文件以保留数据卷。
+以下步骤适用于 `linux/amd64` 和 Docker Compose v2.24 或更新版本。已有部署请继续在原目录操作，更新前查看下方的旧版数据迁移说明。
 
 ### 1. 保存完整 Compose 文件
 
@@ -22,7 +22,11 @@ x-runtime: &runtime
     - path: .env
       required: false
   volumes:
-    - settings:/data
+    - type: bind
+      source: ./data
+      target: /data
+      bind:
+        create_host_path: false
   healthcheck:
     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
     interval: 10s
@@ -43,9 +47,6 @@ services:
     command: ["/app/.venv/bin/uvicorn", "server:create_web_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
     ports:
       - "${VIDEO_WEB_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_WEB_PORT:-8081}:8080"
-
-volumes:
-  settings:
 ```
 
 ### 2. 下载并载入镜像
@@ -60,6 +61,12 @@ docker load -i aura-video-mcp-v0.1.0-linux-amd64.tar.gz
 ```
 
 ### 3. 启动并打开管理页
+
+新安装请在部署目录以宿主机管理员身份创建数据目录。容器以 UID/GID `10001:10001` 运行。已有命名卷的部署请先按下方说明迁移，再启动。
+
+```sh
+install -d -m 0700 -o 10001 -g 10001 ./data
+```
 
 如果是在受控局域网内直接用 HTTP 管理，把下列两行加入同目录的 `.env` 文件。已有同名配置时请更新对应的行。
 
@@ -83,15 +90,17 @@ docker compose ps
 4. 在「接入 AG Pro」保存并复制 AG 后端可达的完整 MCP 地址，例如 `http://192.168.1.50:8080/mcp`，再复制 MCP 访问令牌。
 5. 在 AG Pro 打开「设置 → 管家与语音 → MCP 工具 → 影视库 MCP」，填入地址与令牌，启用并保存，再点击「测试连接并发现工具」。
 
-家庭部署可在首次启动前设置 `VIDEO_LOG_SETUP_CODE=true`，然后运行 `docker compose logs aura-video-web` 读取启动时的一次性初始化码。每个数据卷至多打印一次，重启或密码恢复时也不会重新打印。集中采集日志的部署可保持默认关闭，通过上面的 `claim-code` 命令取码。
+家庭部署可在首次启动前设置 `VIDEO_LOG_SETUP_CODE=true`，然后运行 `docker compose logs aura-video-web` 读取启动时的一次性初始化码。每份数据至多打印一次，重启或密码恢复时也不会重新打印。集中采集日志的部署可保持默认关闭，通过上面的 `claim-code` 命令取码。
 
 忘记密码时，运行 `docker compose exec -T aura-video-mcp python settings.py reset-admin`，撤销管理员会话并签发新初始化码。AG Pro 可以继续使用现有令牌。
 
 ## 数据持久化
 
-Compose 中的 `settings:/data` 将同一个 Docker 命名卷挂载到 Web 和 MCP 两个容器。Docker 会管理宿主机上的实际存储位置，项目目录中不会出现 `./data`。该卷保存管理员密码哈希、MCP 访问令牌、Emby 和 MoviePilot 的配置与密钥，以及保存过的 MCP 地址。
+Compose 将项目目录下的 `./data` 挂载到 Web 和 MCP 两个容器的 `/data`。这个目录保存管理员密码哈希、MCP 访问令牌、Emby 和 MoviePilot 的配置与密钥，以及保存过的 MCP 地址。
 
-在原部署目录运行 `docker compose up -d`、重建容器或更换镜像版本时，数据依然保留。迁移时需要备份并恢复 `settings` 卷，同时保留用于部署的 `.env`。执行 `docker compose down -v` 会删除项目数据卷。备份应按密钥文件保管。
+升级或重建时保留 `./data`。换主机时复制 `./data` 和 `.env`，保留文件权限。备份应按密钥文件保管。
+
+**从旧版命名卷升级**时，先停止两个服务，把旧 `settings` 卷复制到 `./data`，再启用新的 Compose。完整命令见 [旧版数据迁移](docs/Docker-Compose.md#从旧版命名卷迁移到-data)。
 
 在线更新、回退和排错见 [Docker Compose 安装和配置](docs/Docker-Compose.md)。
 
@@ -102,11 +111,11 @@ Compose 中的 `settings:/data` 将同一个 Docker 命名卷挂载到 Web 和 M
 | Web 管理和认领 | 8081 | `VIDEO_WEB_PORT`、`VIDEO_WEB_BIND_IP` |
 | AG Pro MCP 调用 | 8080 | `VIDEO_MCP_PORT`、`VIDEO_MCP_BIND_IP` |
 
-修改端口后运行 `docker compose up -d --pull never --wait`。配置完成后，可以在宿主机删除 `aura-video-web` 的整个 `ports` 段并重新应用 Compose，也可运行 `docker compose up -d --scale aura-video-web=0 --wait` 停用 Web 服务。若通过反向代理发布了 Web，同时移除对应代理规则。MCP 继续使用自己的端口和数据卷。
+修改端口后运行 `docker compose up -d --pull never --wait`。配置完成后，可以在宿主机删除 `aura-video-web` 的整个 `ports` 段并重新应用 Compose，也可运行 `docker compose up -d --scale aura-video-web=0 --wait` 停用 Web 服务。若通过反向代理发布了 Web，同时移除对应代理规则。MCP 继续使用自己的端口和数据目录。
 
 同机 HTTPS 代理可将 `VIDEO_WEB_BIND_IP` 设为 `127.0.0.1`，将独立的 HTTPS 管理域名反代至 `http://127.0.0.1:8081`。代理须转发原始 Host、设置 `X-Forwarded-Proto: https`，并在应用环境变量 `FORWARDED_ALLOW_IPS` 中只配置容器实际看到的代理源 IP。需要经代理发布 MCP 时，把 MCP 域名映射到独立的 8080 端口并转发 Authorization 和 MCP 请求头。只有 AG 后端可访问的地址应填入 `VIDEO_PUBLIC_MCP_URL`。
 
-升级旧 Compose 时，原 `VIDEO_PORT` 继续作为 MCP 端口的后备值。管理页改用 `VIDEO_WEB_PORT`。已有管理密码、MCP 令牌和上游配置随数据卷保留。环境变量或无人值守部署详见[部署与联调](docs/部署与联调.md)。
+升级旧 Compose 时，原 `VIDEO_PORT` 继续作为 MCP 端口的后备值。管理页改用 `VIDEO_WEB_PORT`。已有管理密码、MCP 令牌和上游配置随数据目录保留。环境变量或无人值守部署详见[部署与联调](docs/部署与联调.md)。
 
 ```sh
 uv run --locked python -m unittest discover -s tests -v

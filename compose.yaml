@@ -7,7 +7,11 @@ x-runtime: &runtime
     - path: .env
       required: false
   volumes:
-    - settings:/data
+    - type: bind
+      source: ./data
+      target: /data
+      bind:
+        create_host_path: false
   healthcheck:
     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
     interval: 10s
@@ -28,6 +32,3 @@ services:
     command: ["/app/.venv/bin/uvicorn", "server:create_web_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
     ports:
       - "${VIDEO_WEB_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_WEB_PORT:-8081}:8080"
-
-volumes:
-  settings:

@@ -1,4 +1,6 @@
 """Configure and start Aura Video MCP on a Docker host."""
+import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -8,6 +10,20 @@ ROOT = Path(__file__).resolve().parent
 
 def main() -> None:
     subprocess.run(["docker", "compose", "version"], cwd=ROOT, check=True)
+    data = ROOT / "data"
+    if not data.exists():
+        project = subprocess.check_output(["docker", "compose", "config", "--format", "json"], cwd=ROOT, text=True)
+        volumes = subprocess.check_output([
+            "docker", "volume", "ls", "-q", "--filter",
+            f'label=com.docker.compose.project={json.loads(project)["name"]}', "--filter",
+            "label=com.docker.compose.volume=settings",
+        ], cwd=ROOT, text=True)
+        if volumes.strip():
+            raise SystemExit("发现旧版 settings 数据卷，请先按 docs/Docker-Compose.md 迁移到 ./data。")
+        if os.geteuid() != 0:
+            raise SystemExit("请在项目目录以宿主机管理员身份运行：install -d -m 0700 -o 10001 -g 10001 ./data")
+        data.mkdir(mode=0o700)
+        os.chown(data, 10001, 10001)
     images = subprocess.check_output(["docker", "compose", "config", "--images"], cwd=ROOT, text=True)
     if any(image.startswith("ghcr.io/") for image in images.splitlines()):
         subprocess.run(["docker", "compose", "pull", "--policy", "always"], cwd=ROOT, check=True)
