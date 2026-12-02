@@ -85,7 +85,13 @@ docker compose ps
 
 家庭部署可在首次启动前设置 `VIDEO_LOG_SETUP_CODE=true`，然后运行 `docker compose logs aura-video-web` 读取启动时的一次性初始化码。每个数据卷至多打印一次，重启或密码恢复时也不会重新打印。集中采集日志的部署可保持默认关闭，通过上面的 `claim-code` 命令取码。
 
-数据卷保存管理员密码哈希、MCP 令牌和上游配置，升级或停用 Web 时应保留。忘记密码可运行 `docker compose exec -T aura-video-mcp python settings.py reset-admin`，撤销所有管理员会话并签发新初始化码。已配置的 AG Pro 可以继续使用现有令牌。
+忘记密码时，运行 `docker compose exec -T aura-video-mcp python settings.py reset-admin`，撤销管理员会话并签发新初始化码。AG Pro 可以继续使用现有令牌。
+
+## 数据持久化
+
+Compose 中的 `settings:/data` 将同一个 Docker 命名卷挂载到 Web 和 MCP 两个容器。Docker 会管理宿主机上的实际存储位置，项目目录中不会出现 `./data`。该卷保存管理员密码哈希、MCP 访问令牌、Emby 和 MoviePilot 的配置与密钥，以及保存过的 MCP 地址。
+
+在原部署目录运行 `docker compose up -d`、重建容器或更换镜像版本时，数据依然保留。迁移时需要备份并恢复 `settings` 卷，同时保留用于部署的 `.env`。执行 `docker compose down -v` 会删除项目数据卷。备份应按密钥文件保管。
 
 在线更新、回退和排错见 [Docker Compose 安装和配置](docs/Docker-Compose.md)。
 
