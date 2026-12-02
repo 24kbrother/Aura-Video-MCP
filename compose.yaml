@@ -21,11 +21,13 @@ x-runtime: &runtime
 services:
   aura-video-mcp:
     <<: *runtime
+    container_name: "${VIDEO_CONTAINER_PREFIX:-video}-mcp"
     ports:
       - "${VIDEO_MCP_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_MCP_PORT:-${VIDEO_PORT:-8080}}:8080"
 
   aura-video-web:
     <<: *runtime
+    container_name: "${VIDEO_CONTAINER_PREFIX:-video}-web"
     environment:
       VIDEO_LOG_SETUP_CODE: "${VIDEO_LOG_SETUP_CODE:-true}"
     depends_on:

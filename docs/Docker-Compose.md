@@ -6,6 +6,8 @@ Aura Video MCP 是 Aura Grid Pro 的配套服务。若要在 AI 管家中使用�
 
 ## 下载并启动
 
+推荐先看 [README 的一键安装](../README.md#一键安装)。默认容器名为 `video-mcp` 和 `video-web`，同一宿主机安装第二套时，分别设置 `VIDEO_CONTAINER_PREFIX`、部署目录和宿主机端口。
+
 [README](../README.md#docker-首次安装) 提供可直接复制的完整 Compose。离线 Compose 默认只使用已载入的镜像。
 
 在 Docker 宿主机创建部署目录。命令下载同一个版本的镜像与校验文件，以及当前维护的 Compose 配置。

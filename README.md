@@ -4,9 +4,22 @@
 
 本服务单独通过 Docker 部署，管理页用于配置上游服务和接入凭据。首发支持 Emby 电影库存查询，以及可选的 MoviePilot 资源搜索。Plex、Jellyfin、飞牛影视、极影视和绿联影视可作为后续适配项。
 
+## 一键安装
+
+在装有 Docker 和 Compose 的 `linux/amd64` 宿主机，以 root 运行：
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/24kbrother/Aura-Video-MCP/main/install.sh
+bash install.sh
+```
+
+脚本默认安装到 `/opt/aura-video-mcp`，会下载并校验镜像、载入 Docker、创建 `./data` 并启动。默认容器名为 **`video-mcp`** 和 **`video-web`**，对外端口为 **8080** 和 **8081**。检测到私有 IPv4 后，脚本将新安装绑定到该地址，允许在受控局域网用 HTTP 配置。也可在同一条命令显式指定 `VIDEO_LAN_IP`。正式部署可关闭 HTTP 并配置 HTTPS。
+
+启动后打开脚本输出的 Web 地址，在 Docker 面板查看 `video-web` 日志中的一次性初始化码。已有部署的数据和 `.env` 都留在原目录。需要自定义安装位置时，可运行 `VIDEO_INSTALL_DIR=/目标路径 bash install.sh`。
+
 ## Docker 首次安装
 
-以下步骤适用于 `linux/amd64` 和 Docker Compose v2.24 或更新版本。已有部署请继续在原目录操作，更新前查看下方的旧版数据迁移说明。
+下面是手动安装步骤，适用于 `linux/amd64` 和 Docker Compose v2.24 或更新版本。已有部署请继续在原目录操作，更新前查看下方的旧版数据迁移说明。
 
 ### 1. 保存完整 Compose 文件
 
@@ -36,11 +49,13 @@ x-runtime: &runtime
 services:
   aura-video-mcp:
     <<: *runtime
+    container_name: "${VIDEO_CONTAINER_PREFIX:-video}-mcp"
     ports:
       - "${VIDEO_MCP_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_MCP_PORT:-${VIDEO_PORT:-8080}}:8080"
 
   aura-video-web:
     <<: *runtime
+    container_name: "${VIDEO_CONTAINER_PREFIX:-video}-web"
     environment:
       VIDEO_LOG_SETUP_CODE: "${VIDEO_LOG_SETUP_CODE:-true}"
     depends_on:
