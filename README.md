@@ -6,7 +6,76 @@
 
 ## Docker 首次安装
 
-公开发行入口是 [GitHub Releases](https://github.com/24kbrother/Aura-Video-MCP/releases/tag/v0.1.0)。首次安装请按 [Docker Compose 安装和配置](docs/Docker-Compose.md) 获取 Compose 文件、校验并载入镜像，再启动服务。只复制 Compose 文件仍需先取得镜像。希望在线跟随稳定版的部署可在 `.env` 配置 [GHCR latest](docs/Docker-Compose.md#使用-ghcr-的-latest-跟随稳定版)。
+以下步骤适用于 `linux/amd64` 和 Docker Compose v2.24 或更新版本。已有部署请继续在原目录操作，编辑原有 Compose 文件以保留数据卷。
+
+### 1. 保存完整 Compose 文件
+
+新安装将下面内容保存为 `compose.yaml`。如果目录里已经有 `docker-compose.yml`，直接更新那个文件，保留一份 Compose。
+
+```yaml
+x-runtime: &runtime
+  # 在 .env 设置 VIDEO_IMAGE 可选用 GHCR 的 latest 或固定版本。
+  image: ${VIDEO_IMAGE:-aura-video-mcp:0.1.0}
+  pull_policy: never
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - settings:/data
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
+    interval: 10s
+    timeout: 5s
+    start_period: 5s
+
+services:
+  aura-video-mcp:
+    <<: *runtime
+    ports:
+      - "${VIDEO_MCP_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_MCP_PORT:-${VIDEO_PORT:-8080}}:8080"
+
+  aura-video-web:
+    <<: *runtime
+    depends_on:
+      aura-video-mcp:
+        condition: service_healthy
+    command: ["/app/.venv/bin/uvicorn", "server:create_web_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+    ports:
+      - "${VIDEO_WEB_BIND_IP:-${VIDEO_BIND_IP:-0.0.0.0}}:${VIDEO_WEB_PORT:-8081}:8080"
+
+volumes:
+  settings:
+```
+
+### 2. 下载并载入镜像
+
+在 Compose 文件所在目录运行以下命令。**离线镜像用 `docker load` 安装，这一步跳过 `docker compose pull`。**
+
+```sh
+curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.0/aura-video-mcp-v0.1.0-linux-amd64.tar.gz
+curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.0/aura-video-mcp-v0.1.0-linux-amd64.tar.gz.sha256
+sha256sum -c aura-video-mcp-v0.1.0-linux-amd64.tar.gz.sha256
+docker load -i aura-video-mcp-v0.1.0-linux-amd64.tar.gz
+```
+
+### 3. 启动并打开管理页
+
+如果是在受控局域网内直接用 HTTP 管理，把下列两行加入同目录的 `.env` 文件。已有同名配置时请更新对应的行。
+
+```dotenv
+VIDEO_ALLOW_INSECURE_WEB=true
+VIDEO_PUBLIC_MCP_URL=http://192.168.1.50:8080/mcp
+```
+
+将 `192.168.1.50` 替换成 Docker 宿主机的地址。如果 Docker 跑在 LXC 内，就用 LXC 自己的局域网 IP。正式部署的 HTTPS 配置见下方说明。
+
+```sh
+docker compose up -d --wait
+docker compose ps
+```
+
+浏览器访问 `http://宿主机IP:8081/setup`，AG Pro 使用 `http://宿主机IP:8080/mcp`。完成以下设置即可接入。
 
 1. 打开 Web 管理地址的 `/setup`，浏览器会自动显示首次设置页。生产环境推荐在它前面配置 HTTPS 反向代理。可信的专用局域网也可以显式设置 `VIDEO_ALLOW_INSECURE_WEB=true`，此时浏览器可直接打开 `http://Docker宿主机IP:8081/setup`。HTTP 会明文传输管理凭据，请仅在受控网络采用。
 2. 在部署目录执行 `docker compose exec -T aura-video-mcp python settings.py claim-code`。在网页输入一次性初始化码，为 `admin` 设置至少 12 个字符的密码。初始化码在认领后立即失效。以后直接用密码登录，默认会话最长 8 小时。
@@ -17,6 +86,8 @@
 家庭部署可在首次启动前设置 `VIDEO_LOG_SETUP_CODE=true`，然后运行 `docker compose logs aura-video-web` 读取启动时的一次性初始化码。每个数据卷至多打印一次，重启或密码恢复时也不会重新打印。集中采集日志的部署可保持默认关闭，通过上面的 `claim-code` 命令取码。
 
 数据卷保存管理员密码哈希、MCP 令牌和上游配置，升级或停用 Web 时应保留。忘记密码可运行 `docker compose exec -T aura-video-mcp python settings.py reset-admin`，撤销所有管理员会话并签发新初始化码。已配置的 AG Pro 可以继续使用现有令牌。
+
+在线更新、回退和排错见 [Docker Compose 安装和配置](docs/Docker-Compose.md)。
 
 ## 自定义端口与 HTTPS
 

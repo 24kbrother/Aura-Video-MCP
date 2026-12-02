@@ -1,6 +1,7 @@
 x-runtime: &runtime
   # 在 .env 设置 VIDEO_IMAGE 可选用 GHCR 的 latest 或固定版本。
   image: ${VIDEO_IMAGE:-aura-video-mcp:0.1.0}
+  pull_policy: never
   restart: unless-stopped
   env_file:
     - path: .env

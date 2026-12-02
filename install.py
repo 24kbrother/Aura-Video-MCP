@@ -10,7 +10,7 @@ def main() -> None:
     subprocess.run(["docker", "compose", "version"], cwd=ROOT, check=True)
     images = subprocess.check_output(["docker", "compose", "config", "--images"], cwd=ROOT, text=True)
     if any(image.startswith("ghcr.io/") for image in images.splitlines()):
-        subprocess.run(["docker", "compose", "pull"], cwd=ROOT, check=True)
+        subprocess.run(["docker", "compose", "pull", "--policy", "always"], cwd=ROOT, check=True)
     subprocess.run(["docker", "compose", "up", "-d", "--pull", "never", "--wait"], cwd=ROOT, check=True)
     for service, suffix, label in (
         ("aura-video-web", "setup", "Web 管理"),

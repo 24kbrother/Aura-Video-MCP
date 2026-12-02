@@ -6,6 +6,8 @@ Aura Video MCP 是 Aura Grid Pro 的配套服务。若要在 AI 管家中使用�
 
 ## 下载并启动
 
+[README](../README.md#docker-首次安装) 提供可直接复制的完整 Compose。离线 Compose 默认只使用已载入的镜像。
+
 在 Docker 宿主机创建部署目录。命令下载同一个版本的镜像与校验文件，以及当前维护的 Compose 配置。
 
 ```sh
@@ -61,7 +63,7 @@ VIDEO_IMAGE=ghcr.io/24kbrother/aura-video-mcp:latest
 镜像包尚未公开时，需先用有读取权限的账户执行 `docker login ghcr.io`。之后首次启动及每次升级使用同一组命令：
 
 ```sh
-docker compose pull
+docker compose pull --policy always
 docker compose up -d --wait
 ```
 
