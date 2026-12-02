@@ -24,7 +24,7 @@ class SetupTest(TestCase):
                     return client.post("/setup", json={"action": action, **fields})
 
                 self.assertEqual(post("token").status_code, 403)
-                self.assertEqual(post("session").json(), {"claimed": False, "authenticated": False})
+                self.assertEqual(post("session").json(), {"claimed": False, "claim_code_in_logs": False, "authenticated": False})
                 self.assertEqual(client.post("/setup", headers={"origin": "https://other.test"},
                                              json={"action": "claim", "code": code, "password": password}).status_code, 403)
                 response = post("claim", code=code, password=password)
@@ -104,8 +104,14 @@ class SetupTest(TestCase):
             with patch.dict(os.environ, {"VIDEO_LOG_SETUP_CODE": "true"}):
                 create_web_app()
                 output.assert_any_call(f"一次性初始化码：{code}", flush=True)
+                with TestClient(create_web_app(), base_url="https://media.test") as web:
+                    state = web.post("/setup", json={"action": "session"})
+                    self.assertTrue(state.json()["claim_code_in_logs"])
+                    self.assertNotIn(code, state.text)
+                    self.assertNotIn(code, web.get("/setup").text)
                 output.reset_mock()
                 create_web_app()
                 config.reset_admin()
                 create_web_app()
+                self.assertNotIn("claim_code_in_logs", config.read())
                 output.assert_not_called()

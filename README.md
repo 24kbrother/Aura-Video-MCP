@@ -15,7 +15,7 @@
 ```yaml
 x-runtime: &runtime
   # 在 .env 设置 VIDEO_IMAGE 可选用 GHCR 的 latest 或固定版本。
-  image: ${VIDEO_IMAGE:-aura-video-mcp:0.1.0}
+  image: ${VIDEO_IMAGE:-aura-video-mcp:0.1.1}
   pull_policy: never
   restart: unless-stopped
   env_file:
@@ -41,6 +41,8 @@ services:
 
   aura-video-web:
     <<: *runtime
+    environment:
+      VIDEO_LOG_SETUP_CODE: "${VIDEO_LOG_SETUP_CODE:-true}"
     depends_on:
       aura-video-mcp:
         condition: service_healthy
@@ -54,10 +56,10 @@ services:
 在 Compose 文件所在目录运行以下命令。**离线镜像用 `docker load` 安装，这一步跳过 `docker compose pull`。**
 
 ```sh
-curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.0/aura-video-mcp-v0.1.0-linux-amd64.tar.gz
-curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.0/aura-video-mcp-v0.1.0-linux-amd64.tar.gz.sha256
-sha256sum -c aura-video-mcp-v0.1.0-linux-amd64.tar.gz.sha256
-docker load -i aura-video-mcp-v0.1.0-linux-amd64.tar.gz
+curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.1/aura-video-mcp-v0.1.1-linux-amd64.tar.gz
+curl -fLO https://github.com/24kbrother/Aura-Video-MCP/releases/download/v0.1.1/aura-video-mcp-v0.1.1-linux-amd64.tar.gz.sha256
+sha256sum -c aura-video-mcp-v0.1.1-linux-amd64.tar.gz.sha256
+docker load -i aura-video-mcp-v0.1.1-linux-amd64.tar.gz
 ```
 
 ### 3. 启动并打开管理页
@@ -85,12 +87,12 @@ docker compose ps
 浏览器访问 `http://宿主机IP:8081/setup`，AG Pro 使用 `http://宿主机IP:8080/mcp`。完成以下设置即可接入。
 
 1. 打开 Web 管理地址的 `/setup`，浏览器会自动显示首次设置页。生产环境推荐在它前面配置 HTTPS 反向代理。可信的专用局域网也可以显式设置 `VIDEO_ALLOW_INSECURE_WEB=true`，此时浏览器可直接打开 `http://Docker宿主机IP:8081/setup`。HTTP 会明文传输管理凭据，请仅在受控网络采用。
-2. 在部署目录执行 `docker compose exec -T aura-video-mcp python settings.py claim-code`。在网页输入一次性初始化码，为 `admin` 设置至少 12 个字符的密码。初始化码在认领后立即失效。以后直接用密码登录，默认会话最长 8 小时。
+2. 在 Docker 面板查看 `aura-video-web` 容器的日志，找到「一次性初始化码」。用终端查看日志只需运行 `docker compose logs aura-video-web`。将码填入网页，为 `admin` 设置至少 12 个字符的密码。之后直接用密码登录。
 3. 填写 Emby 地址、用户名或用户 ID、API 密钥，点击「验证并保存」。MoviePilot 可以稍后单独配置。
 4. 在「接入 AG Pro」保存并复制 AG 后端可达的完整 MCP 地址，例如 `http://192.168.1.50:8080/mcp`，再复制 MCP 访问令牌。
 5. 在 AG Pro 打开「设置 → 管家与语音 → MCP 工具 → 影视库 MCP」，填入地址与令牌，启用并保存，再点击「测试连接并发现工具」。
 
-家庭部署可在首次启动前设置 `VIDEO_LOG_SETUP_CODE=true`，然后运行 `docker compose logs aura-video-web` 读取启动时的一次性初始化码。每份数据至多打印一次，重启或密码恢复时也不会重新打印。集中采集日志的部署可保持默认关闭，通过上面的 `claim-code` 命令取码。
+Compose 默认在首次启动的 Web 日志中打印一次初始化码。认领后立即失效。集中采集日志的部署可设置 `VIDEO_LOG_SETUP_CODE=false`。日志轮转或关闭提示时，点击网页里的取码说明，或执行 `docker compose exec -T aura-video-mcp python settings.py claim-code`。
 
 忘记密码时，运行 `docker compose exec -T aura-video-mcp python settings.py reset-admin`，撤销管理员会话并签发新初始化码。AG Pro 可以继续使用现有令牌。
 

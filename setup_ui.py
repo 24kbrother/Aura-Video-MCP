@@ -161,7 +161,9 @@ def setup_route(config):
             nonlocal active
             session = request.cookies.get(cookie, "")
             if action == "session":
-                return result({"claimed": bool(config.read().get("password")),
+                data = config.read()
+                return result({"claimed": bool(data.get("password")),
+                               "claim_code_in_logs": bool(data.get("claim_code_in_logs")),
                                "authenticated": config.authorized(session)})
             if action in {"claim", "login"}:
                 password = fields.get("password")

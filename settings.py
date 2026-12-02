@@ -94,6 +94,7 @@ class Settings:
             if data.get("claim_code") != expected:
                 return None
             data.pop("claim_code")
+            data.pop("claim_code_in_logs", None)
             data["password"] = {"salt": salt, "hash": hashed}
             return self.new_session(data)
 
@@ -134,6 +135,7 @@ class Settings:
             if not code or data.get("startup_code_shown"):
                 return None
             data["startup_code_shown"] = True
+            data["claim_code_in_logs"] = True
             self.write(data)
             return code
 
@@ -142,6 +144,7 @@ class Settings:
             data = self.read()
             data.pop("password", None)
             data.pop("sessions", None)
+            data.pop("claim_code_in_logs", None)
             data["startup_code_shown"] = True
             data["claim_code"] = secrets.token_urlsafe(32)
             self.write(data)
