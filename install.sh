@@ -42,7 +42,9 @@ if [[ ! -d data ]]; then
         exit 1
     fi
 fi
+fresh_install=false
 if [[ ! -f .env ]]; then
+    fresh_install=true
     lan_ip=${VIDEO_LAN_IP:-}
     if [[ -z "$lan_ip" ]] && command -v ip >/dev/null; then
         lan_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") {print $(i+1); exit}}' || true)
@@ -57,10 +59,10 @@ if [[ ! -f .env ]]; then
         exit 1
     fi
     printf 'VIDEO_IMAGE=%s\nVIDEO_MCP_BIND_IP=%s\nVIDEO_WEB_BIND_IP=%s\nVIDEO_ALLOW_INSECURE_WEB=%s\n' \
-        "$image" "$bind_ip" "$bind_ip" "$allow_http" > .env
+        "$image" "$bind_ip" "$bind_ip" "$allow_http" > "$tmp/install.env"
 fi
 
-if ! docker image inspect "$image" >/dev/null 2>&1; then
+if "$fresh_install" || ! docker image inspect "$image" >/dev/null 2>&1; then
     release="https://github.com/$repo/releases/download/v$version"
     printf '下载并校验 %s…\n' "$archive"
     curl -fsSL --retry 2 "$release/$archive" -o "$tmp/$archive"
@@ -69,6 +71,9 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
     docker load -i "$tmp/$archive"
 fi
 
+if "$fresh_install"; then
+    install -m 0600 "$tmp/install.env" .env
+fi
 install -d -m 0700 -o 10001 -g 10001 data
 docker compose up -d --pull never --wait
 web=$(docker compose port aura-video-web 8080)
