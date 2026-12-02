@@ -72,6 +72,13 @@ docker compose up -d --wait
 
 如果报 `pull access denied for aura-video-mcp`，先检查 `docker compose config --images`。旧 Compose 使用的 `aura-video-mcp:setup` 是本地标签。使用上面的发行版 Compose 和离线安装步骤。若目录内已有 `docker-compose.yml`，请选择一个文件保留，或每次明确使用 `docker compose -f compose.yaml`。
 
+如果出现 `bind source path does not exist`，或创建了 `data` 后服务变成 `unhealthy`，运行 `docker compose logs aura-video-mcp`。若提示无法写入 `/data/emby.json.setup.json.lock`，在部署目录以宿主机管理员身份运行以下命令，修复目录权限后重新启动。已有数据文件会保留。
+
+```sh
+install -d -m 0700 -o 10001 -g 10001 ./data
+docker compose up -d --wait
+```
+
 ## 更新、回退和停用 Web
 
 更新时先载入并校验目标版本，再把 `VIDEO_IMAGE` 改为对应标签，运行 `docker compose up -d --pull never --wait`。回退时改回之前的标签。保持部署目录和 `./data`。管理员、上游配置和 MCP 令牌都保存在这里。
