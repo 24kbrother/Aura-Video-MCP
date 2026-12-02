@@ -76,7 +76,7 @@ docker compose up -d --wait
 
 ```sh
 install -d -m 0700 -o 10001 -g 10001 ./data
-docker compose up -d --wait
+docker compose up -d --force-recreate --wait
 ```
 
 ## 更新、回退和停用 Web
