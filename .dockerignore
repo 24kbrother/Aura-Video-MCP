@@ -1,0 +1,9 @@
+*
+!server.py
+!pyproject.toml
+!uv.lock
+!setup_ui.py
+!moviepilot.py
+!setup.html
+!settings.py
+!movie_download.py

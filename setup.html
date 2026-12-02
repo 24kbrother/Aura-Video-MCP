@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影视 MCP 配置</title>
+<style>
+:root{color-scheme:light;--ink:#152926;--muted:#4e6560;--paper:#f3f5ef;--line:#cad6cd;--green:#155844}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}[hidden]{display:none!important}
+header{background:#143a30;color:#fff;padding:32px 0}main,.wrap{width:min(100% - 32px,960px);margin:auto}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(1.9rem,6vw,2.7rem);letter-spacing:-.04em}h2{font-size:1.3rem}h3{font-size:1.12rem}
+header p{color:#daeadf;margin-top:6px}.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+main{padding:24px 0 48px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px;min-width:0}
+#login-panel{max-width:520px}section>p,.panel>p{margin-top:8px}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+label{display:block;margin-top:12px;font-weight:600}
+input,button{font:inherit;min-height:44px;border-radius:8px;padding:8px 12px}input{display:block;width:100%;border:1px solid #81978b;color:inherit;background:#fff;margin-top:4px}
+button{background:var(--green);color:white;border:1px solid var(--green);cursor:pointer;font-weight:650}
+button.secondary{background:#edf4ef;color:#194636}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #9b5507;outline-offset:2px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.badge{font-size:.85rem;background:#edf4ef;padding:3px 8px;border-radius:6px;color:#2f5144}
+.message{min-height:1.55em;margin-top:8px;overflow-wrap:anywhere}.error{color:#972b24}
+code{overflow-wrap:anywhere} #tools{margin-bottom:0;padding-left:22px}
+@media(max-width:640px){header{padding:22px 0}.grid{grid-template-columns:1fr;gap:0}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>影视 MCP 配置</h1><p>连接家庭媒体库，在 AG Pro 查询电影和资源。</p></div></header>
+<main>
+<section class="panel" id="login-panel">
+<h2 id="login-title">管理员登录</h2>
+<div id="transport" hidden>
+<p>请打开部署时设置的 HTTPS 管理地址。专用可信局域网也可由部署管理员开启 HTTP 管理。</p>
+
+</div>
+<form id="login" hidden>
+<div id="claim" hidden>
+<p>在安装目录运行下方命令读取一次性初始化码，然后创建管理员密码。创建后，浏览器会进入影视服务设置。</p>
+<p><code>docker compose exec -T aura-video-mcp python settings.py claim-code</code></p>
+<label>初始化码<input id="claim-code" type="password" autocomplete="one-time-code"></label>
+</div>
+<label>管理员账户<input value="admin" readonly autocomplete="username"></label>
+<label>管理员密码<input id="password" type="password" maxlength="256" required autocomplete="current-password"></label>
+<div class="actions"><button id="login-button">登录</button></div>
+</form>
+<p class="message" id="login-msg" role="status"></p>
+</section>
+<div id="settings" hidden>
+<section aria-labelledby="connections">
+<div class="bar"><h2 id="connections">连接影视服务</h2><button class="secondary" id="logout">退出登录</button></div>
+<p class="muted">先保存 Emby 即可查库。Aura Video Manager 可以稍后添加。</p>
+<div class="grid">
+<form class="panel service" id="emby">
+<div class="bar"><h3>Emby 媒体库</h3><span class="badge" id="emby-state"></span></div>
+<label>Emby 地址<input name="url" type="url" placeholder="http://nas:8096" required></label>
+<label>用户名或用户 ID<input name="user" required></label>
+<label>Emby API 密钥<input name="token" type="password" autocomplete="new-password"></label>
+<small>已有密钥时可留空。更改服务地址时请重新填写。</small>
+<div class="actions"><button name="test" class="secondary">测试连接</button><button name="save">验证并保存</button></div>
+<p class="message" id="emby-msg" role="status"></p>
+</form>
+<form class="panel service" id="moviepilot">
+<div class="bar"><h3>Aura Video Manager 资源站</h3><span class="badge" id="moviepilot-state"></span></div>
+<label>Aura Video Manager 地址<input name="url" type="url" placeholder="http://nas:3000" required></label>
+<label>Aura Video Manager API 密钥<input name="token" type="password" autocomplete="new-password"></label>
+<small>支持服务根地址和完整的 <code>/api/v1/mcp</code> 地址。已有密钥时可留空。</small>
+<div class="actions"><button name="test" class="secondary">测试连接</button><button name="save">验证并保存</button></div>
+<p class="message" id="moviepilot-msg" role="status"></p>
+</form>
+</div>
+</section>
+<section class="panel">
+<h2>接入 AG Pro</h2>
+<p>使用管理员账户打开 <strong>设置 → 管家与语音 → MCP 工具 → 影视库 MCP</strong>，粘贴下方地址和令牌，启用并保存，再点「测试连接并发现工具」。</p>
+<p class="muted">当前浏览器管理地址 <code id="management"></code></p>
+<p class="muted">若 AG Pro 在另一台 HAOS 主机，请填写它能访问的 Docker 宿主机内网地址或反向代理 HTTPS 地址。代理有路径前缀时请保留前缀。</p>
+<form id="address">
+<label>AG Pro 可访问的 MCP 地址<input name="url" id="endpoint" type="url" required placeholder="http://192.168.1.10:8080/mcp"></label>
+<div class="actions"><button>保存地址</button><button class="secondary" type="button" id="copy-url">复制 MCP 地址</button></div>
+<p class="message" id="address-msg" role="status"></p>
+</form>
+<label for="ag-token">MCP 访问令牌</label>
+<input id="ag-token" type="password" readonly placeholder="点击显示后可查看" autocomplete="off">
+<div class="actions"><button class="secondary" id="reveal">显示令牌</button><button class="secondary" id="copy-token">复制令牌</button></div>
+<p class="message" id="token-msg" role="status"></p>
+<h3>可用工具</h3>
+<ul id="tools"></ul>
+</section>
+</div>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+let claiming = false;
+const endpoint = byId("endpoint");
+const token = byId("ag-token");
+byId("management").textContent = location.origin + location.pathname;
+function message(id, text, error = false) {
+  const target = byId(id + "-msg");
+  target.textContent = text;
+  target.classList.toggle("error", error);
+}
+async function request(fields) {
+  const response = await fetch(location.pathname, {
+    method: "POST", cache: "no-store",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(fields)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    if (response.status === 403 && !byId("settings").hidden) location.reload();
+    throw new Error(data.error || "请求失败，请重试。");
+  }
+  return data;
+}
+function render(data, edit) {
+  for (const name of ["emby", "moviepilot"]) {
+    const connection = data[name];
+    byId(name + "-state").textContent = connection.verified ? "已验证并保存" :
+      connection.configured ? "已配置 · 待验证" : "未配置";
+    if (edit === "all" || edit === name) {
+      const form = byId(name);
+      form.elements.url.value = connection.url || "";
+      if (form.elements.user) form.elements.user.value = connection.user || "";
+      form.elements.token.value = "";
+    }
+  }
+  if (edit === "all") endpoint.value = data.public_url || "";
+  const tools = byId("tools");
+  tools.replaceChildren();
+  for (const label of [data.emby.configured && "search_movies · 查询 Emby 库存",
+                      data.moviepilot.configured && "search_movie_resources · 搜索 Aura Video Manager 资源"].filter(Boolean)) {
+    const item = document.createElement("li");
+    item.textContent = label;
+    tools.append(item);
+  }
+  if (!tools.children.length) {
+    const item = document.createElement("li");
+    item.textContent = "保存任一影视服务后即可使用对应工具。";
+    tools.append(item);
+  }
+}
+async function run(id, task) {
+  const buttons = byId(id === "token" ? "settings" : id).querySelectorAll(
+    id === "token" ? "#reveal, #copy-token" : "button");
+  buttons.forEach(button => button.disabled = true);
+  message(id, "处理中…");
+  try { await task(); }
+  catch (error) { message(id, error.message, true); }
+  finally { buttons.forEach(button => button.disabled = false); }
+}
+function showSettings(data) {
+  render(data, "all");
+  byId("login-panel").hidden = true;
+  byId("settings").hidden = false;
+  byId("logout").focus();
+}
+
+async function start() {
+  if (!__ALLOW_LAN_HTTP__ && location.protocol !== "https:" &&
+      !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    byId("transport").hidden = false;
+    return;
+  }
+  try {
+    const state = await request({action: "session"});
+    if (state.authenticated) {
+      showSettings(await request({action: "status"}));
+      return;
+    }
+    claiming = !state.claimed;
+    byId("claim").hidden = !claiming;
+    byId("claim-code").required = claiming;
+    byId("password").minLength = claiming ? 12 : 1;
+    if (claiming) {
+      byId("login-title").textContent = "首次设置管理员密码";
+      message("login", "初始化码只能使用一次。");
+      byId("password").autocomplete = "new-password";
+      byId("login-button").textContent = "创建密码并登录";
+    }
+    byId("login").hidden = false;
+  } catch (error) {
+    message("login", error.message, true);
+  }
+}
+
+byId("login").onsubmit = event => {
+  event.preventDefault();
+  run("login", async () => {
+    const fields = {action: claiming ? "claim" : "login", password: byId("password").value};
+    if (claiming) fields.code = byId("claim-code").value.trim();
+    const data = await request(fields);
+    byId("password").value = "";
+    byId("claim-code").value = "";
+    showSettings(data);
+  });
+};
+byId("logout").onclick = async () => {
+  try {
+    await request({action: "logout"});
+    location.reload();
+  } catch (error) {
+    message("token", error.message, true);
+  }
+};
+start();
+for (const form of document.querySelectorAll(".service")) {
+  form.onsubmit = event => {
+    event.preventDefault();
+    const action = event.submitter?.name || "test";
+    run(form.id, async () => {
+      const data = await request({...Object.fromEntries(new FormData(form)), action, service: form.id});
+      if (action === "save") render(data, form.id);
+      message(form.id, action === "save" ? "连接验证通过，配置已保存。" : "连接验证通过。");
+    });
+  };
+}
+byId("address").onsubmit = event => {
+  event.preventDefault();
+  run("address", async () => {
+    endpoint.value = (await request({action: "address", url: endpoint.value})).public_url;
+    message("address", "地址已保存。请在 AG Pro 测试能否连通。");
+  });
+};
+async function copy(field, id) {
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(field.value);
+    } else {
+      field.focus();
+      field.select();
+      if (!document.execCommand("copy")) throw new Error();
+    }
+    message(id, "已复制。");
+  } catch {
+    if (field === token) field.type = "text";
+    field.focus();
+    field.select();
+    message(id, "已选中文本，请使用系统复制功能。");
+  }
+}
+byId("copy-url").onclick = () => {
+  if (!endpoint.reportValidity()) return;
+  const url = new URL(endpoint.value);
+  if (["http:", "https:"].includes(url.protocol) && url.pathname.endsWith("/mcp") &&
+      !url.username && !url.password && !url.search && !url.hash) copy(endpoint, "address");
+  else message("address", "请填写完整的 HTTP(S) /mcp 地址。", true);
+};
+byId("reveal").onclick = () => {
+  if (token.type === "text") {
+    token.type = "password";
+    token.value = "";
+    message("token", "令牌已隐藏。");
+    return;
+  }
+  run("token", async () => {
+    token.value = (await request({action: "token"})).token;
+    token.type = "text";
+    message("token", "令牌已显示。再次点击显示按钮可隐藏。");
+  });
+};
+byId("copy-token").onclick = () => run("token", async () => {
+  token.value = (await request({action: "token"})).token;
+  await copy(token, "token");
+  if (token.type === "password") token.value = "";
+});
+</script>
+</body>
+</html>

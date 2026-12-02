@@ -1,0 +1,28 @@
+"""Configure and start Aura Video MCP on a Docker host."""
+from pathlib import Path
+import subprocess
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+def main() -> None:
+    subprocess.run(["docker", "compose", "version"], cwd=ROOT, check=True)
+    subprocess.run(["docker", "compose", "up", "-d", "--build", "--wait"], cwd=ROOT, check=True)
+    for service, suffix, label in (
+        ("aura-video-web", "setup", "Web 管理"),
+        ("aura-video-mcp", "mcp", "MCP 接口"),
+    ):
+        binding = subprocess.check_output(
+            ["docker", "compose", "port", service, "8080"], cwd=ROOT, text=True
+        ).strip()
+        host, port = binding.rsplit(":", 1)
+        print(f"{label}发布于 {binding}，路径 /{suffix}。")
+        if host == "0.0.0.0":
+            print(f"局域网使用 Docker 宿主机的地址和端口 {port}。")
+    print("Web 登录使用 HTTPS；可信局域网可显式设置 VIDEO_ALLOW_INSECURE_WEB=true。")
+    print("读取一次性初始化码：docker compose exec -T aura-video-mcp python settings.py claim-code")
+
+
+if __name__ == "__main__":
+    main()
