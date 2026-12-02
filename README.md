@@ -1,6 +1,8 @@
 # Aura Video MCP
 
-Aura Video MCP 为 Aura Grid Pro 提供 Emby 电影库存查询及可选的 MoviePilot 资源搜索。Plex、Jellyfin、飞牛影视、极影视和绿联影视可作为后续适配项，首次安装只显示当前支持的服务。
+**Aura Video MCP 是 Aura Grid Pro AI 管家的配套影视服务。** 要在 AI 管家里查询自家影视库或搜索影视资源，需要同时部署 Aura Grid Pro 和本服务，并在 Pro 的「设置 → 管家与语音 → MCP 工具 → 影视库 MCP」中配置本服务的 `/mcp` 地址和访问令牌。
+
+本服务单独通过 Docker 部署，管理页用于配置上游服务和接入凭据。首发支持 Emby 电影库存查询，以及可选的 MoviePilot 资源搜索。Plex、Jellyfin、飞牛影视、极影视和绿联影视可作为后续适配项。
 
 ## Docker 首次安装
 

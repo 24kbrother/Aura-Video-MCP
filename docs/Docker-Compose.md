@@ -1,5 +1,7 @@
 # Docker Compose 安装和配置
 
+Aura Video MCP 是 Aura Grid Pro 的配套服务。若要在 AI 管家中使用影视查询与资源搜索，请准备一套可用的 Aura Grid Pro，并确保其后端能访问本文部署的 `/mcp` 地址。Web 管理页用于配置上游服务和接入凭据。
+
 当前发布包支持 `linux/amd64`。准备 Docker Engine、Docker Compose v2.24 或更新版本，以及两个可用的宿主机 TCP 端口。
 
 ## 下载并启动
