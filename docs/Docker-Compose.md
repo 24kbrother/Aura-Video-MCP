@@ -48,7 +48,22 @@ docker compose ps
 
 遇到端口冲突可改用 `18081` 和 `18080`，同时更新两个 URL。服务内部端口由 Compose 固定。
 
-GHCR 已有 `ghcr.io/24kbrother/aura-video-mcp:0.1.0`，当前包需要访问权限。持有权限的部署可先 `docker login ghcr.io`，再把 `.env` 的 `VIDEO_IMAGE` 改为该地址，执行 `docker compose pull` 和 `docker compose up -d --wait`。
+### 使用 GHCR 的 latest 跟随稳定版
+
+把 `.env` 中的镜像改为：
+
+```dotenv
+VIDEO_IMAGE=ghcr.io/24kbrother/aura-video-mcp:latest
+```
+
+镜像包尚未公开时，需先用有读取权限的账户执行 `docker login ghcr.io`。之后首次启动及每次升级使用同一组命令：
+
+```sh
+docker compose pull
+docker compose up -d --wait
+```
+
+`latest` 指向已发布的稳定版。正在运行的容器会在执行这组命令后使用新镜像。需要固定或者回退到首发版本时，将 `VIDEO_IMAGE` 改成 `ghcr.io/24kbrother/aura-video-mcp:0.1.0`，再执行这两条命令。
 
 如果报 `pull access denied for aura-video-mcp`，先检查 `docker compose config --images`。旧 Compose 使用的 `aura-video-mcp:setup` 是本地标签。使用上面的发行版 Compose 和离线安装步骤。若目录内已有 `docker-compose.yml`，请选择一个文件保留，或每次明确使用 `docker compose -f compose.yaml`。
 

@@ -4,7 +4,7 @@ Aura Video MCP 为 Aura Grid Pro 提供 Emby 电影库存查询及可选的 Movi
 
 ## Docker 首次安装
 
-公开发行入口是 [GitHub Releases](https://github.com/24kbrother/Aura-Video-MCP/releases/tag/v0.1.0)。首次安装请按 [Docker Compose 安装和配置](docs/Docker-Compose.md) 获取 Compose 文件、校验并载入镜像，再启动服务。只复制 Compose 文件仍需先取得镜像。
+公开发行入口是 [GitHub Releases](https://github.com/24kbrother/Aura-Video-MCP/releases/tag/v0.1.0)。首次安装请按 [Docker Compose 安装和配置](docs/Docker-Compose.md) 获取 Compose 文件、校验并载入镜像，再启动服务。只复制 Compose 文件仍需先取得镜像。希望在线跟随稳定版的部署可在 `.env` 配置 [GHCR latest](docs/Docker-Compose.md#使用-ghcr-的-latest-跟随稳定版)。
 
 1. 打开 Web 管理地址的 `/setup`，浏览器会自动显示首次设置页。生产环境推荐在它前面配置 HTTPS 反向代理。可信的专用局域网也可以显式设置 `VIDEO_ALLOW_INSECURE_WEB=true`，此时浏览器可直接打开 `http://Docker宿主机IP:8081/setup`。HTTP 会明文传输管理凭据，请仅在受控网络采用。
 2. 在部署目录执行 `docker compose exec -T aura-video-mcp python settings.py claim-code`。在网页输入一次性初始化码，为 `admin` 设置至少 12 个字符的密码。初始化码在认领后立即失效。以后直接用密码登录，默认会话最长 8 小时。
